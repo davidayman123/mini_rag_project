@@ -15,3 +15,8 @@ pip install -r requirements.txt
 ```bash
 $ cp .env.example .env
 ```
+
+# run the fastapi server
+```bash
+$uvicorn main:app --reload
+```
