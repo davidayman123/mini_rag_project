@@ -7,3 +7,11 @@ python 3.8 or above
 
 # install python using miniconda
 
+# installation
+
+pip install -r requirements.txt
+
+# setup the env
+```bash
+$ cp .env.example .env
+```
