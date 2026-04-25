@@ -1,0 +1,8 @@
+from enum import Enum
+
+class ResponseEnum(Enum):
+    FILE_TYPE_NOT_SUPPORTED="file_type_not_supported"
+    FILE_SIZE_EXCEEDS_LIMIT="file_size_exceeds_limit"
+    FILE_VALIDATED_SUCCESS="file_validated_success"
+    FILE_UPLOADED_SUCCESS="file_uploaded_success"
+    FILE_UPLOADED_FAILED="file_uploaded_failed"

@@ -1,6 +1,0 @@
-numpy
-pandas
-fastapi
-uvicorn[standard]
-scikit-learn
-python-multipart
