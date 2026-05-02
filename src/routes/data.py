@@ -3,7 +3,8 @@ from fastapi.responses import JSONResponse
 import os
 import aiofiles
 from helpers.config import get_settings
-from controllers import DataController,projectController
+from controllers import DataController,projectController,ProcessController
+from routes.schemes.data import ProcessDataRequest
 from models import ResponseEnum
 import logging
 logger=logging.getLogger("uvicorn.error")
@@ -27,7 +28,7 @@ async def upload_data(project_id:str,file:UploadFile,
         )
     project_dir=projectController().get_project_path(project_id=project_id)
     file_path=data_controller.generate_unique_filename(orig_filename=file.filename,project_id=project_id)
-    
+    file_id=os.path.basename(file_path)
 
 
     try:
@@ -39,13 +40,35 @@ async def upload_data(project_id:str,file:UploadFile,
         return JSONResponse(
             status_code=status.HTTP_400_BAD_REQUEST,
             content={
-                "signal":ResponseEnum.FILE_UPLOAD_FAILED.value,
+                "signal":ResponseEnum.FILE_UPLOADED_FAILED.value,
 
             }
         )
     return JSONResponse(
             content={
-                "signal":ResponseEnum.FILE_UPLOADED_SUCCESS.value
+                "signal":ResponseEnum.FILE_UPLOADED_SUCCESS.value,
+                "file_id":file_id
+            }
+        )
+
+@data_router.post("/process/{project_id}")
+async def process_endpoint(project_id:str,process_request:ProcessDataRequest):
+    file_id=process_request.file_id
+    chunksize=process_request.chunk_size
+    overlap_size=process_request.overlap_size
+    process_controller=ProcessController(project_id=project_id)
+    file_content=process_controller.get_file_content(file_id=file_id)
+    chunks=process_controller.process_file_content(
+        file_content=file_content
+        ,file_id=file_id,
+        chunk_size=chunksize,
+        overlap_size=overlap_size)
+    if chunks is None or len(chunks)==0:
+        return JSONResponse(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            content={
+                "signal":ResponseEnum.FILE_PROCESSING_FAILED.value,
 
             }
         )
+    return chunks
