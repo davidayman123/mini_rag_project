@@ -19,7 +19,7 @@ data_router=APIRouter(
 async def upload_data(request:Request,project_id:str,file:UploadFile,
                       app_settings=Depends(get_settings)):
     
-    project_model=ProjectModel(db_client=request.app.mongodb)
+    project_model=await ProjectModel.create_instance(db_client=request.app.mongodb)
     project=await project_model.get_project_or_create_by_id(project_id=project_id)
     data_controller=DataController()
     is_valid,result_signal=data_controller.validate_file(file)
@@ -63,7 +63,7 @@ async def process_endpoint(request:Request,project_id:str,process_request:Proces
     chunksize=process_request.chunk_size
     overlap_size=process_request.overlap_size
     do_reset=process_request.do_reset
-    project_model=ProjectModel(db_client=request.app.mongodb)
+    project_model=await ProjectModel.create_instance(db_client=request.app.mongodb)
     project=await project_model.get_project_or_create_by_id(project_id=project_id)
     
     
@@ -93,9 +93,9 @@ async def process_endpoint(request:Request,project_id:str,process_request:Proces
         )
         for i, chunk in enumerate(chunks)
     ]
-    chunk_model=ChunkModel(db_client=request.app.mongodb)
+    chunk_model=await ChunkModel.create_instance(db_client=request.app.mongodb)
     if do_reset==1:
-        _=await chunk_model.delete_chunks_by_project_id(project_id=project.id)
+        _= await chunk_model.delete_chunks_by_project_id(project_id=project.id)
     no_records=await chunk_model.insert_many_chunks(chunks=file_chunks_records)
     return JSONResponse(
         content={
