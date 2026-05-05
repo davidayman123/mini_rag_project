@@ -20,3 +20,11 @@ $ cp .env.example .env
 ```bash
 $uvicorn main:app --reload
 ```
+
+# Run docker compose file
+```bash
+$ cp docker
+$ cp .env.example .env
+```
+
+-update your env with your credentials
