@@ -7,8 +7,10 @@ from controllers import DataController,projectController,ProcessController
 from routes.schemes.data import ProcessDataRequest
 from models.ProjectModel import ProjectModel
 from models.chunkmodel import ChunkModel
+from models.assetmodel import AssetModel
 from models import ResponseEnum
-from models.db_schemes import DataChunk
+from models.db_schemes import DataChunk,Asset
+from models.enums.AssetTypeEnum import AssetTypeEnum
 import logging
 logger=logging.getLogger("uvicorn.error")
 data_router=APIRouter(
@@ -49,10 +51,24 @@ async def upload_data(request:Request,project_id:str,file:UploadFile,
 
             }
         )
+    #store the assets to database
+    asset_model=await AssetModel.create_instance(db_client=request.app.mongodb)
+    asset_recource=Asset(
+        
+        asset_type=AssetTypeEnum.FILE.value,
+        asset_name=file_id,
+        asset_size=os.path.getsize(file_path),
+        asset_project_id=project.id,
+    )
+    asset_record=await asset_model.create_asset(asset=asset_recource)
+
+
+    
+    
     return JSONResponse(
             content={
                 "signal":ResponseEnum.FILE_UPLOADED_SUCCESS.value,
-                "file_id":file_id,
+                "file_id":str(asset_record.id),
                 
             }
         )
