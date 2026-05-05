@@ -8,3 +8,5 @@ class ResponseEnum(Enum):
     FILE_UPLOADED_FAILED="file_uploaded_failed"
     FILE_PROCESSING_FAILED="file_processing_failed"
     FILE_PROCESSING_SUCCESS="file_processing_success"
+    NO_FILE_TO_PROCESS="no_file_to_process"
+    FILE_ID_ERROR="file_id_error"
