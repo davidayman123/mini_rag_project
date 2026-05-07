@@ -8,6 +8,23 @@ class Settings(BaseSettings):
     FILE_DEFAULT_CHUNK_SIZE:int
     MONGO_DB_URL:str
     MONGO_DATABASE:str
+    
+    GENERATIONBACKEND:str
+    EMBEDDINGBACKEND:str
+    
+    
+    OPENAI_API_KEY:str=None
+    OPENAI_API_URL:str=None
+    COHERE_API_KEY:str=None
+    GEMINI_API_KEY:str=None
+    GROQ_API_KEY:str=None
+    GENERATION_MODEL_ID:str=None
+    EMBEDDING_MODEL_ID:str=None
+    EMBEDDING_MODEL_SIZE:int=None
+
+    INPUT_DEFAULT_MAX_CHARACTERS:int=None
+    GENERATION_DEFAULT_MAX_TOKENS:int=None
+    GENERATION_DEFAULT_TEMPERATURE:float=None
     class Config:
         env_file= ".env"
 def get_settings():
