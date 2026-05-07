@@ -16,3 +16,4 @@ cohere==4.57
 tokenizers==0.13.3
 google.generativeai
 sentence-transformers
+qdrant-client

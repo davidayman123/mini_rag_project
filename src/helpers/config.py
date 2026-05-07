@@ -25,6 +25,13 @@ class Settings(BaseSettings):
     INPUT_DEFAULT_MAX_CHARACTERS:int=None
     GENERATION_DEFAULT_MAX_TOKENS:int=None
     GENERATION_DEFAULT_TEMPERATURE:float=None
+
+
+
+    
+    VECTORDATABASEBACKEND:str
+    VECTORDATABASEPATH:str
+    DISTANCE_METHOD:str=None
     class Config:
         env_file= ".env"
 def get_settings():
