@@ -1,5 +1,5 @@
 from .LLMenum import LLMEnum,OpenAIModelEnum,CoHereModelEnum,GeminiModelEnum,documentTypeEnum
-from providers import OpenAIProvider,CoHereProvider,GeminiProvider
+from .providers import OpenAIProvider,CoHereProvider,GeminiProvider,HuggingFaceProvider
 from helpers.config import get_settings
 from helpers import config
 class LLM_Provider_Factory:
@@ -29,4 +29,10 @@ class LLM_Provider_Factory:
                 default_output_max_tokens=self.config.GENERATION_DEFAULT_MAX_TOKENS,
                 default_temperature=self.config.GENERATION_DEFAULT_TEMPERATURE
             )
-        return None
+        if provider==LLMEnum.HUGGINGFACE.value:
+            return HuggingFaceProvider(
+                default_input_max_characters=self.config.INPUT_DEFAULT_MAX_CHARACTERS,
+                default_output_max_tokens=self.config.GENERATION_DEFAULT_MAX_TOKENS,
+                default_temperature=self.config.GENERATION_DEFAULT_TEMPERATURE
+            )
+        raise ValueError(f"Unknown LLM provider: {provider}. Supported providers: {', '.join([e.value for e in LLMEnum])}")

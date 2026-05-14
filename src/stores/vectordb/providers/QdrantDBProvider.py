@@ -29,8 +29,9 @@ class QdrantDBProvider(VectorDbInterface):
     def get_collection_info(self, collection_name:str)->dict:
         return self.client.get_collection(collection_name=collection_name)
     def delete_collection(self, collection_name:str)->bool:
-        self.client.is_collection_existed(collection_name)
-        return self.client.delete_collection(collection_name=collection_name)         
+        if self.is_collection_exists(collection_name):
+            return self.client.delete_collection(collection_name=collection_name)
+        return False         
     def create_collection(self, collection_name:str, embedding_size:int, do_reset:bool=False):
         if do_reset:
             _=self.delete_collection(collection_name)
@@ -50,6 +51,7 @@ class QdrantDBProvider(VectorDbInterface):
                 collection_name=collection_name,
                 records=[
                     models.Record(
+                        id=[record_id],
                         vector=vector,
                         payload={
                             "text": text,
@@ -66,13 +68,16 @@ class QdrantDBProvider(VectorDbInterface):
         if metadatas is None:
             metadatas = [None] * len(texts)
         if record_ids is None:
-            record_ids = [None] * len(texts)
+            record_ids =list(range(0,len(texts)))
         for i in range(0, len(texts), batch_size):
+            batch_end=i+batch_size
             batch_vectors = vectors[i:i+batch_size]
             batch_texts = texts[i:i+batch_size]
             batch_metadatas = metadatas[i:i+batch_size]
+            batch_record_ids=record_ids[i:batch_end]
             batch_records = [
                 models.Record(
+                    id=batch_record_ids[x],
                     vector=batch_vectors[x],
                     payload={
                         "text": batch_texts[x],

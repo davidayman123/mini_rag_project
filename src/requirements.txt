@@ -15,5 +15,7 @@ openai==2.2.0
 cohere==4.57
 tokenizers==0.13.3
 google.generativeai
-sentence-transformers
+sentence-transformers==2.2.2
+transformers==4.30.2
+huggingface-hub==0.16.4
 qdrant-client

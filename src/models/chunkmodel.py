@@ -25,7 +25,7 @@ class ChunkModel(BaseDataModel):
                                                unique=index["unique"])
 
 
-    async def create_chunk(self,chunk:data_chunk):
+    async def create_chunk(self,chunk:DataChunk):
         result=await self.collection.insert_one(chunk.dict(by_alias=True,exclude_unset=True))
         chunk._id=result.inserted_id
         return chunk
@@ -34,7 +34,7 @@ class ChunkModel(BaseDataModel):
         result=await self.collection.find_one({"_id":chunk_id})
         if result is None:
             return None
-        return data_chunk(**result)
+        return DataChunk(**result)
     
     async def insert_many_chunks(self,chunks:list,batch_size:int=100):
         for i in range(0,len(chunks),batch_size):
@@ -45,4 +45,7 @@ class ChunkModel(BaseDataModel):
         return len(chunks)
     async def delete_chunks_by_project_id(self,project_id:ObjectId):
         result=await self.collection.delete_many({"chunk_project_id":project_id})
-        return result.deleted_count    
+        return result.deleted_count   
+    async def get_project_chunks(self,project_id:ObjectId,page:int=1,page_size:int=100):
+        records=await self.collection.find({"chunk_project_id":project_id}).skip((page-1)*page_size).limit(page_size).to_list(length=None)
+        return[DataChunk(**record) for record in records]

@@ -3,6 +3,7 @@ class LLMEnum(Enum):
     OPENAI = "OPENAI"
     COHERE = "COHERE"
     GEMINI = "GEMINI"
+    HUGGINGFACE = "HUGGINGFACE"
 class OpenAIModelEnum(Enum):
     SYSTEM="system"
     USER="user"
@@ -16,7 +17,7 @@ class CoHereModelEnum(Enum):
 class GeminiModelEnum(str, Enum):
     USER = "user"
     ASSISTANT = "model"   # Gemini uses "model" instead of "assistant"
-    SYSTEM = "system"    
+    SYSTEM = "system"       
 class documentTypeEnum(Enum):
     DOCUMENT = "document"
     QUERY = "query"     
