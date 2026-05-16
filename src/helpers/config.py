@@ -32,6 +32,13 @@ class Settings(BaseSettings):
     VECTORDATABASEBACKEND:str
     VECTORDATABASEPATH:str
     DISTANCE_METHOD:str=None
+
+
+
+
+    #------------------- Templete CONFIGURATION ------------------#
+    DEFAULT_LANG:str="en"
+    PRIMARY_LANGUAGE:str="en"
     class Config:
         env_file= ".env"
 def get_settings():

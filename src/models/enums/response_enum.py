@@ -17,3 +17,5 @@ class ResponseEnum(Enum):
     VECTOR_DB_COLLECTION_RETRIVED_FAILED="vector_db_collection_retrieved_failed"
     VECTOR_DB_SEARCH_FAILED="vector_db_search_failed"
     VECTOR_DB_SEARCH_SUCCESS="vector_db_search_success"
+    RAG_ANSWER_GENERATION_FAILED="rag_answer_generation_failed"
+    RAG_ANSWER_GENERATION_SUCCESS="rag_answer_generation_success"

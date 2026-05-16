@@ -4,6 +4,7 @@ from motor.motor_asyncio import AsyncIOMotorClient
 from helpers.config import get_settings
 from stores.llm.LLM_Provider_Factory import LLM_Provider_Factory
 from stores.vectordb.VectorDbProviderfactory import VectorDbProviderFactory
+from stores.llm.templetes.templete_parser import templete_parser
 app=FastAPI()
 
 @app.on_event("startup")
@@ -22,6 +23,8 @@ async def startup_db_client():
 
     app.vector_database_client=vector_db_factory.create_provider(provider=settings.VECTORDATABASEBACKEND)
     app.vector_database_client.connect()
+    app.templete_parser=templete_parser(language=settings.PRIMARY_LANGUAGE,default_language=settings.DEFAULT_LANG)
+    
 @app.on_event("shutdown")
 async def shutdown_db_client():
     app.mongodb_client.close() 

@@ -6,6 +6,7 @@ from models.ProjectModel import ProjectModel
 from models.chunkmodel import ChunkModel
 from controllers import NLPController
 import os
+from typing import List,Dict,Any
 import aiofiles
 import logging
 import json
@@ -29,7 +30,8 @@ async def index_project(request:Request,project_id:str,push_request:push_index_r
     nlp_controller=NLPController(
         vector_db_client=request.app.vector_database_client,
         generation_client=request.app.generation_client,
-        embedding_client=request.app.embedding_client
+        embedding_client=request.app.embedding_client,
+        templete_parser=request.app.templete_parser
     )
     has_records=True
     page_no=1
@@ -82,7 +84,8 @@ async def get_project_index_info(request:Request,project_id:str):
     nlp_controller=NLPController(
         vector_db_client=request.app.vector_database_client,
         generation_client=request.app.generation_client,
-        embedding_client=request.app.embedding_client
+        embedding_client=request.app.embedding_client,
+        templete_parser=request.app.templete_parser
     )
     collection_info=nlp_controller.get_vector_db_collection(project=project)
     if collection_info is None:
@@ -119,7 +122,8 @@ async def search_project_index(request:Request,project_id:str,search_request:sea
     nlp_controller=NLPController(
         vector_db_client=request.app.vector_database_client,
         generation_client=request.app.generation_client,
-        embedding_client=request.app.embedding_client
+        embedding_client=request.app.embedding_client,
+        templete_parser=request.app.templete_parser
     )
     search_results=nlp_controller.search_vector_db(project=project,text=search_request.text,limit=search_request.limit)
     if not search_results:
@@ -134,6 +138,46 @@ async def search_project_index(request:Request,project_id:str,search_request:sea
         status_code=status.HTTP_200_OK,
         content={
             "signal":ResponseEnum.VECTOR_DB_SEARCH_SUCCESS.value,
-            "search_results":search_results       
+            "search_results": [result.dict()  for result in search_results]       
+        }    
+    )
+
+
+@nlp_router.post("/index/answer/{project_id}")
+async def answer_rag(request:Request,project_id:str,search_request:search_index_request):
+    project_model=await ProjectModel.create_instance(db_client=request.app.mongodb)
+    project=await project_model.get_project_or_create_by_id(project_id=project_id)
+    if not project:
+        return JSONResponse(
+            status_code=status.HTTP_404_NOT_FOUND,
+            content={
+                "signal":ResponseEnum.PROJECT_NOT_FOUND.value
+            }
+        )
+    nlp_controller=NLPController(
+        vector_db_client=request.app.vector_database_client,
+        generation_client=request.app.generation_client,
+        embedding_client=request.app.embedding_client,
+        templete_parser=request.app.templete_parser
+    )
+    answer,full_prompt,chat_history=nlp_controller.answer_rag_question(
+        project=project,
+        query=search_request.text,
+        limit=search_request.limit)
+    if answer is None:
+        return JSONResponse(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            content={
+                "signal":ResponseEnum.RAG_ANSWER_GENERATION_FAILED.value,
+                
+            }
+        )
+    return JSONResponse(
+        status_code=status.HTTP_200_OK,
+        content={
+            "signal":ResponseEnum.RAG_ANSWER_GENERATION_SUCCESS.value,
+            "answer": answer,
+            "full_prompt": full_prompt,
+            "chat_history": chat_history
         }    
     )
