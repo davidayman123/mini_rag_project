@@ -130,20 +130,51 @@ src/
 ├── models/                 # Data models and schemas
 │   ├── BaseDataModel.py
 │   ├── ProjectModel.py
-│   ├── db_schemes/         # Database schemas
+│   ├── assetmodel.py
+│   ├── chunkmodel.py
+│   ├── db_schemes/         # Database schemas (mongo models)
+│   │   ├── asset.py
+│   │   ├── data_chunk.py
+│   │   └── Project.py
 │   └── enums/              # Enumeration types
 ├── routes/                 # API endpoints
 │   ├── base.py
 │   ├── data.py
 │   ├── nlp.py
 │   └── schemes/            # Request/response schemas
-├── helpers/                # Utility functions
+├── helpers/                # Utility functions and config
+│   └── config.py
 ├── stores/                 # Storage handlers
-│   ├── llm/                # LLM integration
-│   └── vectordb/           # Vector database operations
-└── assets/                 # Static assets and databases
-    ├── files/              # Uploaded files
-    └── databases/          # Local database storage
+│   ├── llm/                # LLM integration and wrappers
+│   └── vectordb/           # Vector database operations (Qdrant)
+└── assets/                 # Static assets and local databases
+      ├── files/              # Uploaded files (organized by id)
+      │   ├── 1/
+      │   ├── 2/
+      │   └── 3/
+      └── databases/          # Local DB files and Qdrant metadata
+            ├── qdrant_db/
+            │   └── collection/
+            │       ├── project_1_collection/
+            │       ├── project_2_collection/
+            │       └── project_3_collection/
+            └── mongodb/        # Docker-mounted MongoDB data (if present)
+
+
+## Project Summary
+
+This summary covers the implementation from the FastAPI server through augmentation and what the system provides so far.
+
+- **App entry**: `src/main.py` runs the FastAPI server and exposes Swagger/ReDoc documentation.
+- **Routing**: Endpoints in `routes/` map HTTP requests to controller actions (`data.py`, `nlp.py`, etc.).
+- **Controllers**: `controllers/` implements ingestion, processing, NLP, and project management logic.
+- **Models & DB**: `models/` and `models/db_schemes/` define data schemas; MongoDB stores persistent records (docker/mongodb).
+- **Assets pipeline**: Uploaded files are stored in `assets/files/`, split into chunks, and saved with metadata for retrieval.
+- **Vector store**: Chunk embeddings are created and stored in Qdrant (`stores/vectordb/` and `qdrant_db/`) for similarity search.
+- **LLM integration**: Prompt assembly and LLM calls are handled in `stores/llm/` and by controller logic.
+- **Augmentation flow**: On a user query the system embeds the query, retrieves top-k chunks from Qdrant, assembles and sanitizes context, includes it in the prompt, calls the LLM, and returns the answer along with `sources` (chunk IDs, scores, paths) for provenance.
+- **API output**: The API returns an augmented JSON payload containing `answer`, `sources`, `raw_context`, and `metadata` so clients can verify grounding.
+
 
 docker/
 ├── docker-compose.yml      # Docker compose configuration
