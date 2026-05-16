@@ -22,4 +22,7 @@ class DataChunk(BaseModel):
                 "unique":False
             }
         ]
+class RetriveeDocument(BaseModel):
+    text:str
+    score:float
     

@@ -15,7 +15,7 @@ class CoHereProvider(LLMInterface):
         self.embedding_size = None
         self.client = cohere.Client(self.api_key)
         self.logger = logging.getLogger(__name__)
-
+        self.enums = CoHereModelEnum
 
     def set_generation_model(self, model_id: str):
             self.generetion_model_id = model_id

@@ -1,7 +1,7 @@
 from ..LLM_interface import LLMInterface
 from ..LLMenum import LLMEnum, GeminiModelEnum
 import logging
-import google.generativeai as genai
+import requests
 
 class GeminiProvider(LLMInterface):
     def __init__(self, api_key: str,
@@ -14,11 +14,9 @@ class GeminiProvider(LLMInterface):
         self.generetion_model_id = None
         self.embedding_model_id = None
         self.embedding_size = None
-        self.client = None
         self.logger = logging.getLogger(__name__)
-
-        genai.configure(api_key=self.api_key)
-        self.client = genai
+        self.enums = GeminiModelEnum
+        self.base_url = "https://generativelanguage.googleapis.com/v1beta"
 
     def set_generation_model(self, model_id: str):
         self.generetion_model_id = model_id
@@ -32,9 +30,6 @@ class GeminiProvider(LLMInterface):
 
     def generate_text(self, prompt: str, max_output_tockens: int = None,
                       temperature: float = None, chat_history: list = []):
-        if not self.client:
-            self.logger.error("Gemini client is not initialized.")
-            return None
         if not self.generetion_model_id:
             self.logger.error("Generation model ID is not set.")
             return None
@@ -44,41 +39,51 @@ class GeminiProvider(LLMInterface):
 
         chat_history.append(self.construct_prompt(prompt, role=GeminiModelEnum.USER.value))
 
-        # Convert chat history to Gemini format
-        gemini_history = [
-            {"role": msg["role"], "parts": [msg["content"]]}
+        # Convert chat history to Gemini REST format
+        contents = [
+            {"role": msg["role"], "parts": [{"text": msg["content"]}]}
             for msg in chat_history
         ]
 
-        model = self.client.GenerativeModel(
-            model_name=self.generetion_model_id,
-            generation_config={
-                "max_output_tokens": max_output_tockens,
+        payload = {
+            "contents": contents,
+            "generationConfig": {
+                "maxOutputTokens": max_output_tockens,
                 "temperature": temperature
             }
-        )
+        }
 
-        response = model.generate_content(gemini_history)
+        url = f"{self.base_url}/models/{self.generetion_model_id}:generateContent?key={self.api_key}"
 
-        if not response or not response.text:
-            self.logger.error("No response data returned from Gemini.")
+        try:
+            response = requests.post(url, json=payload)
+            response.raise_for_status()
+            data = response.json()
+            return data["candidates"][0]["content"]["parts"][0]["text"]
+        except Exception as e:
+            self.logger.error(f"Error generating text: {str(e)}")
             return None
-        return response.text
 
     def embed_text(self, text: str, document_type: str = None):
         if not self.embedding_model_id:
             self.logger.error("Embedding model ID is not set.")
             return None
+
+        task_type = "retrieval_document" if document_type == "document" else "retrieval_query"
+
+        payload = {
+            "model": f"models/{self.embedding_model_id}",
+            "content": {"parts": [{"text": text}]},
+            "taskType": task_type
+        }
+
+        url = f"{self.base_url}/models/{self.embedding_model_id}:embedContent?key={self.api_key}"
+
         try:
-            model = genai.GenerativeModel(self.embedding_model_id)
-            response = model.embed_content(
-                content=text,
-                task_type="retrieval_document" if document_type == "document" else "retrieval_query"
-            )
-            if not response or not response.get("embedding"):
-                self.logger.error("No embedding data returned from Gemini.")
-                return None
-            return response["embedding"]
+            response = requests.post(url, json=payload)
+            response.raise_for_status()
+            data = response.json()
+            return data["embedding"]["values"]
         except Exception as e:
             self.logger.error(f"Error generating embedding: {str(e)}")
             return None

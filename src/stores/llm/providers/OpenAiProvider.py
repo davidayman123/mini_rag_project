@@ -19,7 +19,7 @@ class OpenAIProvider(LLMInterface):
             api_url=self.api_url
         )
         self.logger = logging.getLogger(__name__)
-        
+        self.enums = OpenAIModelEnum
         
         
         def set_generation_model(self, model_id: str):

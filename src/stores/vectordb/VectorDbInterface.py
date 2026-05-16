@@ -1,4 +1,6 @@
 from abc import ABC, abstractmethod
+from typing import List, Dict, Any
+from models.db_schemes import DataChunk, RetriveeDocument
 class VectorDbInterface(ABC):
     @abstractmethod
     def connect(self):
@@ -28,5 +30,5 @@ class VectorDbInterface(ABC):
     def insert_many(self, collection_name:str, vectors: list,texts:list, metadatas: list=None,record_ids:list=None,batch_size:int=50):
         pass
     @abstractmethod
-    def search_by_vector(self, collection_name:str, vector:list, limit:int):
+    def search_by_vector(self, collection_name:str, vector:list, limit:int)->List[RetriveeDocument]:
         pass

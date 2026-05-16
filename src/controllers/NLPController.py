@@ -5,11 +5,12 @@ from stores.llm.LLMenum import documentTypeEnum
 import json
 import logging
 class NLPController(BaseController):
-    def __init__(self,vector_db_client,generation_client,embedding_client):
+    def __init__(self,vector_db_client,generation_client,embedding_client,templete_parser):
         super().__init__()
         self.vector_db_client=vector_db_client
         self.generation_client=generation_client
         self.embedding_client=embedding_client
+        self.templete_parser=templete_parser
         self.logger = logging.getLogger(__name__)  # ← add this
 
     def create_collection_name(self,project_id:str):
@@ -64,4 +65,42 @@ class NLPController(BaseController):
             self.logger.error("Vector DB search returned None")  # ← add this
             return False
 
-        return json.loads(json.dumps(search_results, default=lambda x: x.__dict__))
+        return search_results
+    
+    def answer_rag_question(self,project:Project,query:str,limit:int=5):
+        answer,full_prompt,chat_history=None,None,None
+        #step1: retreive related documents from vector db
+        retreived_docs=self.search_vector_db(project=project,text=query,limit=limit)
+        if not retreived_docs or len(retreived_docs)==0:
+              # ← add this
+            return answer,full_prompt,chat_history
+        #step2: generate answer using llm
+        system_prompt=self.templete_parser.get("rag","system_prompt")
+
+        
+        document_prompts="\n".join([
+            self.templete_parser.get("rag","document_prompt",{
+                    "doc_num":idx+1,
+                    "chunk_text":doc.text,
+                }
+
+            )
+            for idx,doc in enumerate(retreived_docs)
+        ])
+
+        footer_prompt=self.templete_parser.get("rag","footer_prompt")
+
+
+        chat_history=[
+            self.generation_client.construct_prompt(
+                prompt=system_prompt,
+                role=self.generation_client.enums.SYSTEM.value),
+
+            ]
+        
+        full_prompt="\n".join([document_prompts,footer_prompt])
+        answer=self.generation_client.generate_text(
+            prompt=full_prompt,
+            chat_history=chat_history
+        )
+        return answer,full_prompt,chat_history
