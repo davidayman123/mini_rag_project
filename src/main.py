@@ -1,17 +1,22 @@
 from fastapi import FastAPI
 from routes import base,data,nlp
-from motor.motor_asyncio import AsyncIOMotorClient
 from helpers.config import get_settings
 from stores.llm.LLM_Provider_Factory import LLM_Provider_Factory
 from stores.vectordb.VectorDbProviderfactory import VectorDbProviderFactory
 from stores.llm.templetes.templete_parser import templete_parser
+from sqlalchemy.ext.asyncio import create_async_engine,AsyncSession
+from sqlalchemy.orm import sessionmaker
 app=FastAPI()
 
 @app.on_event("startup")
 async def startup_db_client():
     settings=get_settings()
-    app.mongodb_client=AsyncIOMotorClient(settings.MONGO_DB_URL)
-    app.mongodb=app.mongodb_client[settings.MONGO_DATABASE]
+    postgres_conn=f"postgresql+asyncpg://{settings.POSTGRES_USERNAME}:{settings.POSTGRES_PASSWORD}@{settings.POSTGRES_HOST}:{settings.POSTGRES_PORT}/{settings.POSTGRES_DB}"
+
+    app.db_engine=create_async_engine(postgres_conn)
+    app.db_client=sessionmaker(app.db_engine, expire_on_commit=False, class_=AsyncSession)
+    
+    
     llm_factory=LLM_Provider_Factory(settings)
     vector_db_factory=VectorDbProviderFactory(settings)
 
@@ -27,7 +32,7 @@ async def startup_db_client():
     
 @app.on_event("shutdown")
 async def shutdown_db_client():
-    app.mongodb_client.close() 
+    app.db_engine.dispose()
     app.vector_database_client.disconnect()   
 
 app.include_router(base.base_router)

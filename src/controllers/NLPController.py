@@ -81,7 +81,7 @@ class NLPController(BaseController):
         document_prompts="\n".join([
             self.templete_parser.get("rag","document_prompt",{
                     "doc_num":idx+1,
-                    "chunk_text":doc.text,
+                    "chunk_text":self.generation_client.process_text(doc.text),
                 }
 
             )

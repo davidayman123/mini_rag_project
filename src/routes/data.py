@@ -18,10 +18,10 @@ data_router=APIRouter(
     tags=["data_api_v1"],
 )
 @data_router.post("/upload/{project_id}")
-async def upload_data(request:Request,project_id:str,file:UploadFile,
+async def upload_data(request:Request,project_id:int,file:UploadFile,
                       app_settings=Depends(get_settings)):
     
-    project_model=await ProjectModel.create_instance(db_client=request.app.mongodb)
+    project_model=await ProjectModel.create_instance(db_client=request.app.db_client)
     project=await project_model.get_project_or_create_by_id(project_id=project_id)
     data_controller=DataController()
     is_valid,result_signal=data_controller.validate_file(file)
@@ -52,13 +52,13 @@ async def upload_data(request:Request,project_id:str,file:UploadFile,
             }
         )
     #store the assets to database
-    asset_model=await AssetModel.create_instance(db_client=request.app.mongodb)
+    asset_model=await AssetModel.create_instance(db_client=request.app.db_client)
     asset_recource=Asset(
         
         asset_type=AssetTypeEnum.FILE.value,
         asset_name=file_id,
         asset_size=os.path.getsize(file_path),
-        asset_project_id=project.id,
+        asset_project_id=project.project_id,
     )
     asset_record=await asset_model.create_asset(asset=asset_recource)
 
@@ -68,20 +68,20 @@ async def upload_data(request:Request,project_id:str,file:UploadFile,
     return JSONResponse(
             content={
                 "signal":ResponseEnum.FILE_UPLOADED_SUCCESS.value,
-                "file_id":str(asset_record.id),
+                "file_id":str(asset_record.asset_id),
                 
             }
         )
 
 @data_router.post("/process/{project_id}")
-async def process_endpoint(request:Request,project_id:str,process_request:ProcessDataRequest):
+async def process_endpoint(request:Request,project_id:int,process_request:ProcessDataRequest):
     chunksize=process_request.chunk_size
     overlap_size=process_request.overlap_size
     do_reset=process_request.do_reset
 
 
     project_model=await ProjectModel.create_instance(
-        db_client=request.app.mongodb
+        db_client=request.app.db_client
         )
     
     
@@ -90,12 +90,12 @@ async def process_endpoint(request:Request,project_id:str,process_request:Proces
         )
     
     asset_model=await AssetModel.create_instance(
-            db_client=request.app.mongodb
+            db_client=request.app.db_client
         )
     project_file_ids={}
     if process_request.file_id:
         asset_record=await asset_model.get_asset_record(
-            asset_project_id=project.id,
+            asset_project_id=project.project_id,
             asset_name=process_request.file_id
         )
         if asset_record is None:
@@ -107,19 +107,19 @@ async def process_endpoint(request:Request,project_id:str,process_request:Proces
                 }
             )
         project_file_ids={
-            asset_record.id:asset_record.asset_name
+            asset_record.asset_id:asset_record.asset_name
         }
     else:
         
 
 
         project_files=await asset_model.get_all_project_asset(
-            asset_project_id=project.id,
+            asset_project_id=project.project_id,
             asset_type=AssetTypeEnum.FILE.value
         )
         
         project_file_ids={
-            record.id:record.asset_name 
+            record.asset_id:record.asset_name 
             for record in project_files
         }
     if len(project_file_ids)==0:
@@ -138,9 +138,9 @@ async def process_endpoint(request:Request,project_id:str,process_request:Proces
     no_records=0
     no_files=0
     for asset_id,file_id in project_file_ids.items():    
-        chunk_model=await ChunkModel.create_instance(db_client=request.app.mongodb)
+        chunk_model=await ChunkModel.create_instance(db_client=request.app.db_client)
         if do_reset==1:
-            _= await chunk_model.delete_chunks_by_project_id(project_id=project.id)
+            _= await chunk_model.delete_chunks_by_project_id(project_id=project.project_id)
         file_content=process_controller.get_file_content(file_id=file_id)
         if file_content is None:
             logger.error(f"File content is None for file_id: {file_id}")
@@ -164,7 +164,7 @@ async def process_endpoint(request:Request,project_id:str,process_request:Proces
                 chunk_text=chunk['page_content'],
                 chunk_metadata=chunk['metadata'],
                 chunk_order=i+1,
-                chunk_project_id=project.id,
+                chunk_project_id=project.project_id,
                 chunk_asset_id=asset_id
             )
             for i, chunk in enumerate(chunks)

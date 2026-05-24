@@ -6,8 +6,11 @@ class Settings(BaseSettings):
     FILE_ALLOWED_EXTENTION:list
     FILE_MAX_SIZE:int
     FILE_DEFAULT_CHUNK_SIZE:int
-    MONGO_DB_URL:str
-    MONGO_DATABASE:str
+    POSTGRES_USERNAME:str
+    POSTGRES_PASSWORD:str
+    POSTGRES_HOST:str
+    POSTGRES_PORT:int
+    POSTGRES_DB:str
     
     GENERATIONBACKEND:str
     EMBEDDINGBACKEND:str
