@@ -1,4 +1,5 @@
 from fastapi import FastAPI
+import inspect
 from routes import base,data,nlp
 from helpers.config import get_settings
 from stores.llm.LLM_Provider_Factory import LLM_Provider_Factory
@@ -18,7 +19,8 @@ async def startup_db_client():
     
     
     llm_factory=LLM_Provider_Factory(settings)
-    vector_db_factory=VectorDbProviderFactory(settings)
+    
+    vector_db_factory=VectorDbProviderFactory(settings, db_client=app.db_client)
 
     app.generation_client=llm_factory.create_provider(provider=settings.GENERATIONBACKEND)
     app.generation_client.set_generation_model(model_id=settings.GENERATION_MODEL_ID)
@@ -27,13 +29,17 @@ async def startup_db_client():
     app.embedding_client.set_embedding_model(model_id=settings.EMBEDDING_MODEL_ID,embedding_size=settings.EMBEDDING_MODEL_SIZE)
 
     app.vector_database_client=vector_db_factory.create_provider(provider=settings.VECTORDATABASEBACKEND)
-    app.vector_database_client.connect()
+    connect_result = app.vector_database_client.connect()
+    if inspect.isawaitable(connect_result):
+        await connect_result
     app.templete_parser=templete_parser(language=settings.PRIMARY_LANGUAGE,default_language=settings.DEFAULT_LANG)
     
 @app.on_event("shutdown")
 async def shutdown_db_client():
-    app.db_engine.dispose()
-    app.vector_database_client.disconnect()   
+    await app.db_engine.dispose()
+    disconnect_result = app.vector_database_client.disconnect()
+    if inspect.isawaitable(disconnect_result):
+        await disconnect_result
 
 app.include_router(base.base_router)
 app.include_router(data.data_router)
