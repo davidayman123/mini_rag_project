@@ -12,6 +12,7 @@ from models import ResponseEnum
 from models.db_schemes import DataChunk,Asset
 from models.enums.AssetTypeEnum import AssetTypeEnum
 import logging
+from controllers.NLPController import NLPController
 logger=logging.getLogger("uvicorn.error")
 data_router=APIRouter(
     prefix="/api/v1/data",
@@ -83,6 +84,12 @@ async def process_endpoint(request:Request,project_id:int,process_request:Proces
     project_model=await ProjectModel.create_instance(
         db_client=request.app.db_client
         )
+    nlp_controller=NLPController(
+        vector_db_client=request.app.vector_database_client,
+        embedding_client=request.app.embedding_client,
+        generation_client=request.app.generation_client,
+        templete_parser=request.app.templete_parser
+    )
     
     
     project=await project_model.get_project_or_create_by_id(
@@ -139,9 +146,18 @@ async def process_endpoint(request:Request,project_id:int,process_request:Proces
     no_files=0
     for asset_id,file_id in project_file_ids.items():    
         chunk_model=await ChunkModel.create_instance(db_client=request.app.db_client)
+        
+        
+        
         if do_reset==1:
+            #step1: delete existing collection and chunks
+            collection_name=nlp_controller.create_collection_name(project_id=project.project_id)
+            _=await request.app.vector_database_client.delete_collection(collection_name=collection_name)
             _= await chunk_model.delete_chunks_by_project_id(project_id=project.project_id)
         file_content=process_controller.get_file_content(file_id=file_id)
+        
+        
+        
         if file_content is None:
             logger.error(f"File content is None for file_id: {file_id}")
             continue
