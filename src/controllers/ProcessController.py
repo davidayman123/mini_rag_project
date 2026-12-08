@@ -4,7 +4,14 @@ from models import ProcessingEnum
 import os
 from langchain_community.document_loaders import PyMuPDFLoader 
 from langchain_community.document_loaders import TextLoader 
-from langchain.text_splitter import RecursiveCharacterTextSplitter
+from typing import List, Dict
+from dataclasses import dataclass
+
+@dataclass
+class document:
+    page_content: str
+    metadata: Dict
+
 class ProcessController(BaseController):
     def __init__(self,project_id:str):
         super().__init__()
@@ -36,11 +43,7 @@ class ProcessController(BaseController):
         return None
     
     def process_file_content(self,file_content:list,file_id:str,chunk_size:int=100,overlap_size:int=20):
-        textsplitter=RecursiveCharacterTextSplitter(
-            chunk_size=chunk_size,
-            chunk_overlap=overlap_size,
-            length_function=len
-        )
+        
         file_content_text=[
             rec.page_content
             for rec in file_content
@@ -49,12 +52,18 @@ class ProcessController(BaseController):
             rec.metadata
             for rec in file_content
         ]
-        chunks=textsplitter.create_documents(
-            file_content_text,
-            metadatas=file_content_metadata)
+        # chunks=textsplitter.create_documents(
+        #     file_content_text,
+        #     metadatas=file_content_metadata)
+
         
-        # Format chunks with page_content, metadata, and type
-        formatted_chunks = [
+        chunks=self.process_simpler_spliter(
+            texts=file_content_text,
+            metadatas=file_content_metadata,
+            chunk_size=chunk_size,
+            spliter_tag="\n"
+        )
+        return [
             {
                 "page_content": chunk.page_content,
                 "metadata": chunk.metadata,
@@ -62,4 +71,20 @@ class ProcessController(BaseController):
             }
             for chunk in chunks
         ]
-        return formatted_chunks
+
+    def process_simpler_spliter(self,texts:List[str],metadatas:List[Dict],chunk_size:int,spliter_tag:str="\n"):
+        full_txt="".join(texts)
+        #split by \n
+        lines=[doc.strip()for doc in full_txt.split(spliter_tag) if len(doc.strip())>1]
+        chunks=[]
+        current_chunk=""
+        for line in lines:
+            current_chunk+=line+spliter_tag
+            if len(current_chunk)>=chunk_size:
+                chunks.append(document(page_content=current_chunk.strip(),metadata={}))
+                current_chunk=""
+
+        if len(current_chunk)>0:
+            chunks.append(document(page_content=current_chunk.strip(),metadata={}))        
+
+        return chunks        

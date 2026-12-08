@@ -1,13 +1,16 @@
 from pydantic_settings import BaseSettings ,SettingsConfigDict
-
+from typing import List,Optional
 class Settings(BaseSettings):
     APP_NAME:str
     APP_VERSION:str
     FILE_ALLOWED_EXTENTION:list
     FILE_MAX_SIZE:int
     FILE_DEFAULT_CHUNK_SIZE:int
-    MONGO_DB_URL:str
-    MONGO_DATABASE:str
+    POSTGRES_USERNAME:str
+    POSTGRES_PASSWORD:str
+    POSTGRES_HOST:str
+    POSTGRES_PORT:int
+    POSTGRES_DB:str
     
     GENERATIONBACKEND:str
     EMBEDDINGBACKEND:str
@@ -18,6 +21,10 @@ class Settings(BaseSettings):
     COHERE_API_KEY:str=None
     GEMINI_API_KEY:str=None
     GROQ_API_KEY:str=None
+
+
+    
+    GENERATION_MODEL_ID_LIST:List[str]=None
     GENERATION_MODEL_ID:str=None
     EMBEDDING_MODEL_ID:str=None
     EMBEDDING_MODEL_SIZE:int=None
@@ -28,10 +35,12 @@ class Settings(BaseSettings):
 
 
 
-    
+    VECTORDATABASEBACKEND_LITERALS:List[str]=None
     VECTORDATABASEBACKEND:str
     VECTORDATABASEPATH:str
     DISTANCE_METHOD:str=None
+    VECTOR_DB_PGVECTOR_index_THRESHOLD:int=100
+    VECTOR_DB_PGVECTOR_index_THRESHOLD: int=100
 
 
 

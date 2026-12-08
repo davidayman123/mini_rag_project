@@ -1,8 +1,9 @@
 from ..LLM_interface import LLMInterface
 import logging
+import torch
 from sentence_transformers import SentenceTransformer
 from transformers import pipeline
-
+from typing import List, Union
 class HuggingFaceProvider(LLMInterface):
     def __init__(self, 
                  default_input_max_characters: int = 1000, 
@@ -18,11 +19,18 @@ class HuggingFaceProvider(LLMInterface):
         self.embedding_model = None
         self.logger = logging.getLogger(__name__)
 
+    def _get_device(self) -> str:
+        """Use CUDA only when a supported GPU (compute capability >= 7.0) is available."""
+        if torch.cuda.is_available() and torch.cuda.get_device_capability()[0] >= 7:
+            return "cuda"
+        return "cpu"
+
     def set_generation_model(self, model_id: str):
         """Load generation model from HuggingFace"""
         try:
             self.generation_model_id = model_id
-            self.generation_model = pipeline("text-generation", model=model_id)
+            device_index = 0 if self._get_device() == "cuda" else -1
+            self.generation_model = pipeline("text-generation", model=model_id, device=device_index)
             self.logger.info(f"Generation model {model_id} loaded successfully")
         except Exception as e:
             self.logger.error(f"Failed to load generation model {model_id}: {str(e)}")
@@ -33,8 +41,9 @@ class HuggingFaceProvider(LLMInterface):
         try:
             self.embedding_model_id = model_id
             self.embedding_size = embedding_size
-            self.embedding_model = SentenceTransformer(model_id)
-            self.logger.info(f"Embedding model {model_id} loaded successfully")
+            device = self._get_device()
+            self.embedding_model = SentenceTransformer(model_id, device=device)
+            self.logger.info(f"Embedding model {model_id} loaded successfully on {device}")
         except Exception as e:
             self.logger.error(f"Failed to load embedding model {model_id}: {str(e)}")
             self.embedding_model = None
