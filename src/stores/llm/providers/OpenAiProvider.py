@@ -2,6 +2,7 @@ from ..LLM_interface import LLMInterface
 from ..LLMenum import LLMEnum,OpenAIModelEnum
 import logging
 from openai import OpenAI, NotFoundError
+from typing import List,Union
 class OpenAIProvider(LLMInterface):
     def __init__(self, api_key: str,api_url:str=None,
                  default_input_max_characters:int=1000,default_output_max_tokens:int=1000,
@@ -81,10 +82,13 @@ class OpenAIProvider(LLMInterface):
         message = response.choices[0].message
         return message.content if hasattr(message, "content") else message["content"]
 
-    def embed_text(self, text: str,document_type:str=None):
+    def embed_text(self, text:Union[str,List[str]],document_type:str=None):
         if not self.client:
             self.logger.error("OpenAI client is not initialized.")
             return None
+        if isinstance(text,str):
+                    text=[text]
+        
         if not self.embedding_model_id:
             self.logger.error("Embedding model ID is not set.")
             return None
@@ -95,7 +99,7 @@ class OpenAIProvider(LLMInterface):
         if not response or not response.data or len(response.data) == 0 or not response.data[0].embedding:
             self.logger.error("No embedding data returned from OpenAI.")
             return None
-        return response.data[0].embedding
+        return [rec.embedding for rec in response.data]
 
     def construct_prompt(self, prompt: str, role: str):
         return{

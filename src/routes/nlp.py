@@ -10,6 +10,7 @@ from typing import List,Dict,Any
 import aiofiles
 import logging
 import json
+from tqdm.auto import tqdm
 logger=logging.getLogger("uvicorn.error")
 nlp_router=APIRouter(
     prefix="/api/v1/nlp",
@@ -37,6 +38,17 @@ async def index_project(request:Request,project_id:int,push_request:push_index_r
     page_no=1
     inserted_items_count=0
     idx=0
+
+    collection_name=nlp_controller.create_collection_name(project_id=project.project_id)
+    _=await request.app.vector_database_client.create_collection(
+        collection_name=collection_name,
+        embedding_size=request.app.embedding_client.embedding_size,
+        do_reset=push_request.do_reset)
+    
+    #setup batching
+    total_chunks=await chunk_model.get_total_chunks_count(project_id=project.project_id)
+    pbar=tqdm(total=total_chunks,desc=f"Indexing project {project.project_id} into vector db",position=0)
+    
     while has_records:
         page_chunks=await chunk_model.get_project_chunks(project_id=project.project_id,page=page_no)
         if len(page_chunks):
@@ -45,9 +57,9 @@ async def index_project(request:Request,project_id:int,push_request:push_index_r
         if not page_chunks or len(page_chunks)==0:
             has_records=False
             break
-        chunks_ids=list(range(idx,idx+len(page_chunks)))
+        chunks_ids=[c.chunk_id for c in page_chunks]
         idx+=len(page_chunks)    
-        is_inserted=nlp_controller.index_into_vector_db(project=project,chunks=page_chunks,do_reset=push_request.do_reset,chunks_ids=chunks_ids)
+        is_inserted=await nlp_controller.index_into_vector_db(project=project,chunks=page_chunks,do_reset=False,chunks_ids=chunks_ids)
         if not is_inserted:
             logger.error(f"Failed to index chunks for project {project_id} at page {page_no}")
             return JSONResponse(
@@ -57,6 +69,7 @@ async def index_project(request:Request,project_id:int,push_request:push_index_r
                     
                 }
             )
+        pbar.update(len(page_chunks))
         inserted_items_count+=len(page_chunks)
     return JSONResponse(
         status_code=status.HTTP_200_OK,
@@ -87,7 +100,7 @@ async def get_project_index_info(request:Request,project_id:int):
         embedding_client=request.app.embedding_client,
         templete_parser=request.app.templete_parser
     )
-    collection_info=nlp_controller.get_vector_db_collection(project=project)
+    collection_info=await nlp_controller.get_vector_db_collection(project=project)
     if collection_info is None:
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -125,7 +138,7 @@ async def search_project_index(request:Request,project_id:int,search_request:sea
         embedding_client=request.app.embedding_client,
         templete_parser=request.app.templete_parser
     )
-    search_results=nlp_controller.search_vector_db(project=project,text=search_request.text,limit=search_request.limit)
+    search_results=await nlp_controller.search_vector_db(project=project,text=search_request.text,limit=search_request.limit)
     if not search_results:
         return JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -160,7 +173,7 @@ async def answer_rag(request:Request,project_id:int,search_request:search_index_
         embedding_client=request.app.embedding_client,
         templete_parser=request.app.templete_parser
     )
-    answer,full_prompt,chat_history=nlp_controller.answer_rag_question(
+    answer,full_prompt,chat_history=await nlp_controller.answer_rag_question(
         project=project,
         query=search_request.text,
         limit=search_request.limit)

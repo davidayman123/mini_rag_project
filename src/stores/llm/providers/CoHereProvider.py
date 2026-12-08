@@ -2,6 +2,7 @@ from ..LLM_interface import LLMInterface
 from ..LLMenum import LLMEnum,CoHereModelEnum
 import logging
 import cohere
+from typing import List,Union
 class CoHereProvider(LLMInterface):
     def __init__(self, api_key: str,
                  default_input_max_characters:int=1000,default_output_max_tokens:int=1000,
@@ -52,10 +53,13 @@ class CoHereProvider(LLMInterface):
             return None
         return response.text
 
-    def embed_text(self, text: str,document_type:str=None):
+    def embed_text(self, text: Union[str,List[str]],document_type:str=None):
         if not self.client:
             self.logger.error("OpenAI client is not initialized.")
             return None
+        if isinstance(text,str):
+            text=[text]
+
         if not self.embedding_model_id:
             self.logger.error("Embedding model ID is not set.")
             return None
@@ -65,15 +69,15 @@ class CoHereProvider(LLMInterface):
 
         responce = self.client.embed(
             model=self.embedding_model_id,
-            texts=[text],
+            texts=[self.process_text(t)for t in text],
             input_type=input_type,
             embedding_type=["float"], 
         )
         if not responce or not responce.embeddings or not responce.embeddings.float:
             self.logger.error("No embedding data returned from CoHere.")
             return None
-        return responce.embeddings.float[0]   
-
+        return [f for f in responce.embedding.float]
+        
     def construct_prompt(self, prompt: str, role: str):
         return{
             "role": role,

@@ -20,5 +20,6 @@ document_prompt=Template("\n".join([
 #fotter prompt for rag question answering
 footer_prompt=Template("\n".join([
     "based on the above retrieved documents, answer the following question:",
+    "## Question: $query",
     "## Answer:",
 ]))

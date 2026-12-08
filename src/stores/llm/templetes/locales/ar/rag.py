@@ -21,5 +21,6 @@ document_prompt = Template("\n".join([
 # footer prompt for rag question answering
 footer_prompt = Template("\n".join([
     "بناءً على المستندات المسترجعة أعلاه، أجب على السؤال التالي:",
+    "## السؤال: $query",
     "## الإجابة:",
 ]))
